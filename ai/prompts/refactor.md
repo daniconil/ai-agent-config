@@ -1,0 +1,1 @@
+Preserva comportamiento observable, contratos e interfaces. Establece una referencia con las pruebas autorizadas antes de modificar el código. Simplifica en pasos pequeños y compara los resultados. Detente si hace falta cambiar un requisito funcional.

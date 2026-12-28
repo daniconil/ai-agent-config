@@ -1,0 +1,163 @@
+{
+  "schemaVersion": 1,
+  "coordinator": {
+    "prompt": "prompts/orchestrator.md",
+    "delegates": [
+      "READ",
+      "WRITE",
+      "REFACTOR",
+      "REVIEW"
+    ]
+  },
+  "roles": {
+    "READ": {
+      "model": "gpt-6.1-terra",
+      "prompt": "prompts/read.md",
+      "effort": "medium",
+      "sandbox": "read-only",
+      "delegates": []
+    },
+    "WRITE": {
+      "model": "gpt-6.2-sol",
+      "prompt": "prompts/write.md",
+      "effort": "medium",
+      "sandbox": "workspace-write",
+      "delegates": []
+    },
+    "REFACTOR": {
+      "model": "gpt-6.3-astra",
+      "prompt": "prompts/refactor.md",
+      "effort": "medium",
+      "sandbox": "workspace-write",
+      "delegates": []
+    },
+    "REVIEW": {
+      "model": "gpt-6.3-astra",
+      "prompt": "prompts/review.md",
+      "effort": "medium",
+      "sandbox": "read-only",
+      "delegates": []
+    }
+  },
+  "execution": {
+    "provider": "codex",
+    "fallback": [],
+    "maxRetries": 0,
+    "timeoutSeconds": 180,
+    "policy": "policies/security.md"
+  },
+  "piBaseline": {
+    "router": {
+      "classifierType": "heuristic",
+      "defaultModel": {
+        "model": "openai/gpt-6.2-sol",
+        "thinkingLevel": "high"
+      },
+      "tiers": {
+        "SIMPLE": {
+          "model": "fallback/simple",
+          "thinkingLevel": "off"
+        },
+        "MEDIUM": {
+          "model": "openai/gpt-6.2-sol",
+          "thinkingLevel": "low"
+        },
+        "COMPLEX": {
+          "model": "openai/gpt-6.2-sol",
+          "thinkingLevel": "high"
+        },
+        "REASONING": {
+          "model": "openai/gpt-6.2-sol",
+          "thinkingLevel": "max"
+        }
+      },
+      "keywordTierRules": [
+        {
+          "keywords": [
+            "usa fallback simple",
+            "fallback/simple",
+            "rápido",
+            "velocidad",
+            "simple"
+          ],
+          "tier": "SIMPLE"
+        },
+        {
+          "keywords": [
+            "razonamiento medio",
+            "medium"
+          ],
+          "tier": "MEDIUM"
+        },
+        {
+          "keywords": [
+            "usa sol",
+            "gpt-6.2-sol",
+            "gpt-6.2 sol",
+            "usa gpt-6.2 sol",
+            "razonamiento alto",
+            "usa openai sol",
+            "high"
+          ],
+          "tier": "COMPLEX"
+        },
+        {
+          "keywords": [
+            "usa sol max",
+            "gpt-6.2-sol max",
+            "gpt-6.2 sol max",
+            "máxima potencia",
+            "razonamiento máximo",
+            "auditoría de seguridad",
+            "analiza exhaustivamente",
+            "legal",
+            "jurídico",
+            "max"
+          ],
+          "tier": "REASONING"
+        },
+        {
+          "keywords": [
+            "refactorización profunda"
+          ],
+          "tier": "COMPLEX"
+        }
+      ],
+      "escalationKeywords": [
+        "PI ESCALATE"
+      ],
+      "questionReply": {
+        "enabled": true
+      }
+    },
+    "chains": {
+      "simple": [
+        "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+        "openai/gpt-6-luna"
+      ]
+    }
+  },
+  "t3": {
+    "driver": "codex",
+    "mode": "audit"
+  },
+  "piSubagents": {
+    "mode": "isolated",
+    "settings": {
+      "disableBuiltins": true,
+      "defaultInheritGlobalContext": false,
+      "defaultExtensions": []
+    },
+    "config": {
+      "enableSlashCommands": false,
+      "defaultSubagentContext": "fresh",
+      "maxSubagentDepth": 1,
+      "maxSubagentSpawnsPerSession": 4,
+      "maxActiveAsyncRunsPerSession": 2,
+      "parallel": {
+        "maxTasks": 4,
+        "concurrency": 2
+      }
+    }
+  }
+}

@@ -1,0 +1,556 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "coordinator",
+    "roles",
+    "execution",
+    "piBaseline",
+    "t3",
+    "piSubagents"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 1
+    },
+    "coordinator": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "prompt",
+        "delegates"
+      ],
+      "properties": {
+        "prompt": {
+          "const": "prompts/orchestrator.md"
+        },
+        "delegates": {
+          "const": [
+            "READ",
+            "WRITE",
+            "REFACTOR",
+            "REVIEW"
+          ]
+        }
+      }
+    },
+    "roles": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "READ",
+        "WRITE",
+        "REFACTOR",
+        "REVIEW"
+      ],
+      "properties": {
+        "READ": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prompt",
+            "effort",
+            "sandbox",
+            "delegates",
+            "model"
+          ],
+          "properties": {
+            "prompt": {
+              "const": "prompts/read.md"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "sandbox": {
+              "const": "read-only"
+            },
+            "delegates": {
+              "const": []
+            },
+            "model": {
+              "$ref": "#/$defs/roleModel"
+            }
+          }
+        },
+        "WRITE": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prompt",
+            "effort",
+            "sandbox",
+            "delegates",
+            "model"
+          ],
+          "properties": {
+            "prompt": {
+              "const": "prompts/write.md"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "sandbox": {
+              "const": "workspace-write"
+            },
+            "delegates": {
+              "const": []
+            },
+            "model": {
+              "$ref": "#/$defs/roleModel"
+            }
+          }
+        },
+        "REFACTOR": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prompt",
+            "effort",
+            "sandbox",
+            "delegates",
+            "model"
+          ],
+          "properties": {
+            "prompt": {
+              "const": "prompts/refactor.md"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "sandbox": {
+              "const": "workspace-write"
+            },
+            "delegates": {
+              "const": []
+            },
+            "model": {
+              "$ref": "#/$defs/roleModel"
+            }
+          }
+        },
+        "REVIEW": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "prompt",
+            "effort",
+            "sandbox",
+            "delegates",
+            "model"
+          ],
+          "properties": {
+            "prompt": {
+              "const": "prompts/review.md"
+            },
+            "effort": {
+              "enum": [
+                "low",
+                "medium",
+                "high"
+              ]
+            },
+            "sandbox": {
+              "const": "read-only"
+            },
+            "delegates": {
+              "const": []
+            },
+            "model": {
+              "$ref": "#/$defs/roleModel"
+            }
+          }
+        }
+      }
+    },
+    "execution": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "provider",
+        "fallback",
+        "maxRetries",
+        "timeoutSeconds",
+        "policy"
+      ],
+      "properties": {
+        "provider": {
+          "const": "codex"
+        },
+        "fallback": {
+          "const": []
+        },
+        "maxRetries": {
+          "const": 0
+        },
+        "timeoutSeconds": {
+          "type": "integer",
+          "minimum": 10,
+          "maximum": 900
+        },
+        "policy": {
+          "const": "policies/security.md"
+        }
+      }
+    },
+    "piBaseline": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "router",
+        "chains"
+      ],
+      "properties": {
+        "router": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "classifierType",
+            "defaultModel",
+            "tiers",
+            "keywordTierRules",
+            "escalationKeywords",
+            "questionReply"
+          ],
+          "properties": {
+            "classifierType": {
+              "const": "heuristic"
+            },
+            "defaultModel": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "model",
+                "thinkingLevel"
+              ],
+              "properties": {
+                "model": {
+                  "enum": [
+                    "fallback/simple",
+                    "openai/gpt-6.2-sol"
+                  ]
+                },
+                "thinkingLevel": {
+                  "enum": [
+                    "off",
+                    "low",
+                    "high",
+                    "max"
+                  ]
+                }
+              }
+            },
+            "tiers": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "SIMPLE",
+                "MEDIUM",
+                "COMPLEX",
+                "REASONING"
+              ],
+              "properties": {
+                "SIMPLE": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "thinkingLevel"
+                  ],
+                  "properties": {
+                    "model": {
+                      "enum": [
+                        "fallback/simple",
+                        "openai/gpt-6.2-sol"
+                      ]
+                    },
+                    "thinkingLevel": {
+                      "enum": [
+                        "off",
+                        "low",
+                        "high",
+                        "max"
+                      ]
+                    }
+                  }
+                },
+                "MEDIUM": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "thinkingLevel"
+                  ],
+                  "properties": {
+                    "model": {
+                      "enum": [
+                        "fallback/simple",
+                        "openai/gpt-6.2-sol"
+                      ]
+                    },
+                    "thinkingLevel": {
+                      "enum": [
+                        "off",
+                        "low",
+                        "high",
+                        "max"
+                      ]
+                    }
+                  }
+                },
+                "COMPLEX": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "thinkingLevel"
+                  ],
+                  "properties": {
+                    "model": {
+                      "enum": [
+                        "fallback/simple",
+                        "openai/gpt-6.2-sol"
+                      ]
+                    },
+                    "thinkingLevel": {
+                      "enum": [
+                        "off",
+                        "low",
+                        "high",
+                        "max"
+                      ]
+                    }
+                  }
+                },
+                "REASONING": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "model",
+                    "thinkingLevel"
+                  ],
+                  "properties": {
+                    "model": {
+                      "enum": [
+                        "fallback/simple",
+                        "openai/gpt-6.2-sol"
+                      ]
+                    },
+                    "thinkingLevel": {
+                      "enum": [
+                        "off",
+                        "low",
+                        "high",
+                        "max"
+                      ]
+                    }
+                  }
+                }
+              }
+            },
+            "keywordTierRules": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                  "keywords",
+                  "tier"
+                ],
+                "properties": {
+                  "keywords": {
+                    "type": "array",
+                    "minItems": 1,
+                    "items": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "uniqueItems": true
+                  },
+                  "tier": {
+                    "enum": [
+                      "SIMPLE",
+                      "MEDIUM",
+                      "COMPLEX",
+                      "REASONING"
+                    ]
+                  }
+                }
+              },
+              "uniqueItems": true
+            },
+            "escalationKeywords": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "string",
+                "minLength": 1
+              },
+              "uniqueItems": true
+            },
+            "questionReply": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "enabled"
+              ],
+              "properties": {
+                "enabled": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "chains": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "simple"
+          ],
+          "properties": {
+            "simple": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "enum": [
+                  "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+                  "openai/gpt-6-luna"
+                ]
+              },
+              "uniqueItems": true
+            }
+          }
+        }
+      }
+    },
+    "t3": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "driver",
+        "mode"
+      ],
+      "properties": {
+        "driver": {
+          "const": "codex"
+        },
+        "mode": {
+          "const": "audit"
+        }
+      }
+    },
+    "piSubagents": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "settings",
+        "config"
+      ],
+      "properties": {
+        "mode": {
+          "const": "isolated"
+        },
+        "settings": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "disableBuiltins",
+            "defaultInheritGlobalContext",
+            "defaultExtensions"
+          ],
+          "properties": {
+            "disableBuiltins": {
+              "const": true
+            },
+            "defaultInheritGlobalContext": {
+              "const": false
+            },
+            "defaultExtensions": {
+              "const": []
+            }
+          }
+        },
+        "config": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enableSlashCommands",
+            "defaultSubagentContext",
+            "maxSubagentDepth",
+            "maxSubagentSpawnsPerSession",
+            "maxActiveAsyncRunsPerSession",
+            "parallel"
+          ],
+          "properties": {
+            "enableSlashCommands": {
+              "const": false
+            },
+            "defaultSubagentContext": {
+              "const": "fresh"
+            },
+            "maxSubagentDepth": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1
+            },
+            "maxSubagentSpawnsPerSession": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 4
+            },
+            "maxActiveAsyncRunsPerSession": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 2
+            },
+            "parallel": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "maxTasks",
+                "concurrency"
+              ],
+              "properties": {
+                "maxTasks": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 4
+                },
+                "concurrency": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 2
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$defs": {
+    "roleModel": {
+      "enum": [
+        "gpt-6.1-terra",
+        "gpt-6.2-sol",
+        "gpt-6.3-astra"
+      ]
+    }
+  }
+}

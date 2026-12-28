@@ -1,0 +1,1 @@
+Analiza los archivos autorizados. Describe el comportamiento observado y cita rutas y líneas. Separa las hipótesis de los hechos. Limítate a inspecciones de lectura. No escribas archivos ni ejecutes pruebas.

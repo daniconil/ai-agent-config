@@ -1,38 +1,27 @@
-# Configuración personal de Pi y dotfiles
+# Configuración personal de agentes y dotfiles
 
-Este repositorio sincroniza la configuración que uso con **[Pi](https://pi.dev)** (agente de coding) y mi shell.  
-Los archivos se copian desde sus ubicaciones originales en `$HOME` a este repo mediante `sync.sh`.
+[orchestration.json](ai/orchestration.json) define los cuatro perfiles de Codex y la referencia de Pi. El [manual](ai/README.md) explica el alcance y la restauración.
 
----
-
-## Estructura del repositorio
-
-```
-config-sync/
-├── .pi/
-│   ├── fallback-chains.json        # Cadenas de fallo de modelos (pi-fallback-provider)
-│   └── agent/
-│       └── autorouter.json         # Reglas de enrutamiento automático (pi-litellm-autorouter)
-├── .zshrc                          # Configuración de Zsh
-└── sync.sh                         # Script de sincronización (copia → commit)
+```bash
+./sync.sh --validate
+./sync.sh --check
+./sync.sh --tool codex --diff
+./sync.sh --tool codex --apply
 ```
 
----
+El comando sin opciones solo comprueba. La aplicación escribe los perfiles privados del gestor. No copia archivos desde HOME, no cambia la shell, no crea commits y no publica cambios. La copia histórica de `.zshrc` se conserva para consulta. Guarda las credenciales fuera del repositorio.
 
-## Qué hace cada archivo
+## Alcance
 
-| Archivo | Propósito |
-|---|---|
-| `.pi/fallback-chains.json` | Define la cadena de respaldo `fallback/simple`. Si el primer modelo falla, el proveedor de fallback puede probar el siguiente según los errores que gestione. |
-| `.pi/agent/autorouter.json` | Configura el **Autorouter** de Pi: clasifica las peticiones en tiers (`SIMPLE`, `MEDIUM`, `COMPLEX`, `REASONING`) mediante heurísticas y reglas por palabras clave. |
-| `.zshrc` | Mi configuración personal de Zsh (aliases, funciones, prompt, etc.). |
-| `sync.sh` | Copia los tres archivos de arriba desde `$HOME` a este repo, filtra determinadas variables sensibles de `.zshrc` y crea un commit si detecta cambios en archivos rastreados. |
-
----
+- En Codex, READ pide Terra 6.1 Medium, WRITE pide Sol 6.2 Medium, REFACTOR pide Astra 6.3 Medium y REVIEW pide Astra 6.3 Medium.
+- Pi y T3 se auditan en modo de lectura. El modelo elegido en una conversación sigue siendo independiente.
+- La [prueba aislada de Pi-subagents](ai/README.md#pi-subagents--fases-a-y-b) se ejecuta con `./sync.sh --tool pi --probe` sin habilitar el paquete globalmente.
+- GitHub Actions valida la configuración sin inferencias. Copilot Student queda fuera del routing y del fallback.
+- Las futuras auditorías de dependencias, cuotas y compatibilidad remota requieren evaluación separada. No envíes datos jurídicos ni privados sin autorización.
 
 ## Modelos configurados en el Autorouter
 
-La configuración actual está definida en [`.pi/agent/autorouter.json`](.pi/agent/autorouter.json) y [`.pi/fallback-chains.json`](.pi/fallback-chains.json). Estos JSON son la fuente de verdad.
+La configuración actual está definida en [`.pi/agent/autorouter.json`](.pi/agent/autorouter.json) y [`.pi/fallback-chains.json`](.pi/fallback-chains.json). Estos JSON son referencias de migración que se contrastan con piBaseline.
 
 - Clasificador: `heuristic`.
 - Modelo predeterminado: `openai/gpt-6.2-sol` con razonamiento `high`.
@@ -66,96 +55,4 @@ NVIDIA es la primera opción para tareas sencillas; si el proveedor de fallback 
 - Palabra clave de escalado: `PI ESCALATE`.
 - `questionReply.enabled`: `true`.
 
-El tier `MEDIUM` usa razonamiento `low`, aunque entre sus palabras clave figure «razonamiento medio». Algunas reglas se solapan (por ejemplo, «usa sol» y «usa sol max»); queda por comprobar cómo las prioriza la extensión instalada.
-
----
-
-## Integración futura: Pi + T3 Code + GitHub Copilot Student
-
-**Estado: propuesta pendiente de implementación y validación.** No se modifica la configuración vigente del Autorouter ni se añade Copilot a la cadena de fallback en esta fase.
-
-El objetivo es aprovechar ChatGPT Plus/Codex como recurso principal de desarrollo, la API de NVIDIA para tareas auxiliares y la licencia GitHub Copilot Student como una capacidad adicional de revisión y mantenimiento, sin contratar otra suscripción.
-
-### Distribución de responsabilidades
-
-| Componente | Responsabilidad propuesta |
-|---|---|
-| Pi + Autorouter | Selección de modelos por complejidad y delegación de tareas especializadas. |
-| T3 Code | Gestión de sesiones y agentes; integración con Copilot CLI si la versión instalada lo admite. |
-| OpenAI / Codex | Desarrollo, arquitectura, refactorización y corrección de problemas complejos. |
-| NVIDIA / fallback SIMPLE | Documentación, logs rutinarios, mensajes de commit, changelogs y tests sencillos. |
-| GitHub Copilot Student / CLI | Segunda revisión independiente, QA, CI/CD y mantenimiento de repositorios. |
-| GitHub CLI (`gh`) y Actions | Consulta de Pull Requests, logs de CI, validaciones y despliegues. |
-
-Se mantendrá la clasificación actual por complejidad. La especialización por tipo de tarea será una capa separada: Copilot se invocará cuando aporte una segunda revisión o contexto del repositorio, y no por defecto para todas las peticiones simples. La ruta `REASONING` de Sol Max seguirá siendo la encargada del análisis exhaustivo y las auditorías de seguridad complejas.
-
-### Automatizaciones prioritarias
-
-| Automatización | Disparador propuesto | Agente o herramienta |
-|---|---|---|
-| Revisar cambios de Codex | Antes de abrir o fusionar una PR | Copilot CLI; revisión de diff sin modificar archivos. |
-| Revisar una Pull Request | Bajo demanda o en PR seleccionadas | Copilot CLI o Code Review de GitHub, si está disponible. |
-| Diagnosticar fallos de GitHub Actions | Pipeline fallido | `gh` para recuperar logs; Copilot para diagnóstico y propuesta de corrección. |
-| Revisar Docker, Compose y Traefik | Cambios de infraestructura | Validadores y Copilot; Sol para cambios complejos. |
-| Auditar seguridad y dependencias | Bajo demanda; periódicamente si la cuota lo permite | Herramientas deterministas, Copilot como segunda opinión y Sol Max para problemas complejos. |
-| Generar tests y documentación | Cambios de funcionalidad | NVIDIA/Luna; Copilot para revisar los resultados relevantes. |
-| Preparar releases | Antes de publicar una versión | NVIDIA para changelog; Copilot para revisión de cambios y riesgos. |
-
-### Implementación prevista
-
-- [ ] Instalar y autenticar Copilot CLI con la cuenta de estudiante.
-- [ ] Comprobar los modelos disponibles, los créditos incluidos y las condiciones de uso programático de esa cuenta; no asumir que Copilot Student expone un modelo concreto como proveedor directo de Pi.
-- [ ] Validar la integración de Copilot CLI con la versión instalada de T3 Code.
-- [ ] Crear una extensión de Pi o scripts reutilizables para invocar Copilot como agente independiente, con permisos restringidos.
-- [ ] Implementar primero revisión de diffs y diagnóstico de CI; añadir después dependencias, seguridad y releases.
-- [ ] Medir consumo y establecer límites antes de activar ejecuciones desatendidas; evitar sobrecostes y disponer de un fallback manual a Codex/NVIDIA cuando se agote la cuota.
-- [ ] Valorar agentes especializados de QA, DevOps, seguridad y releases, y temporizadores de systemd para auditorías selectivas.
-- [ ] Aprovechar las prestaciones de GitHub Pro incluidas en Student Pack que estén activas en la cuenta (protecciones de ramas privadas, comprobaciones obligatorias y entornos de desarrollo). Mantener las validaciones de CI/CD independientes del agente de IA.
-
-Comandos de Pi a desarrollar (nombres propuestos, todavía no disponibles): `/copilot-review`, `/copilot-pr`, `/copilot-ci`, `/copilot-security`, `/copilot-deps` y `/copilot-release`.
-
-### Seguridad y control de consumo
-
-- Empezar con invocaciones bajo demanda y de solo lectura; limitar herramientas y contexto.
-- No enviar secretos, credenciales, logs sin revisar ni datos personales de clientes a proveedores externos. Mantener el código y los datos jurídicos sensibles fuera de auditorías externas salvo autorización expresa.
-- No permitir que los agentes fusionen PR ni desplieguen a producción automáticamente. Usar revisiones humanas, tests y controles de CI como requisitos de publicación.
-- No registrar tokens de proveedores ni autenticación de Copilot en este repositorio; revisar el diff antes de sincronizar. El filtrado de `.zshrc` existente no sustituye a un detector de secretos.
-- No asumir que todas las funciones de otros planes de Copilot están incluidas en Student. Comprobar la cuenta en [GitHub Copilot](https://github.com/settings/copilot) y [Billing](https://github.com/settings/billing) antes de automatizar.
-
----
-
-## Uso
-
-### Sincronizar y subir (una sola orden)
-
-```bash
-bash ~/Code/config-sync/sync.sh && git -C ~/Code/config-sync push
-```
-
-### Desde una sesión de Pi
-
-```bash
-bash ~/Code/config-sync/sync.sh && git -C ~/Code/config-sync push
-```
-
-El script usa rutas absolutas, así que funciona desde cualquier directorio.
-
----
-
-## Restaurar en otra máquina
-
-```bash
-git clone git@github.com:daniconil/config.git ~/Code/config-sync
-cd ~/Code/config-sync
-# Copia manual o adapta sync.sh a la nueva $HOME
-cp .pi/fallback-chains.json ~/.pi/
-cp .pi/agent/autorouter.json ~/.pi/agent/
-cp .zshrc ~/
-```
-
----
-
-## Notas
-
-- `sync.sh` comprueba cambios rastreados tanto en el árbol de trabajo como en el índice (`git diff --quiet` y `git diff --cached --quiet`). Si los detecta, ejecuta `git add -A`; conviene mantener el clon limpio y revisar los cambios antes de sincronizar.
-- Los cambios en `autorouter.json` se aplican en Pi con `/reload` (sin reiniciar la sesión).
+El tier `MEDIUM` usa razonamiento `low`, aunque entre sus palabras clave figure «razonamiento medio». Algunas reglas se solapan (por ejemplo, «usa sol» y «usa sol max»); en la versión 2.0.0 gana el nivel más alto entre las reglas coincidentes.

@@ -1,0 +1,1 @@
+Implementa únicamente los requisitos especificados en el área de trabajo asignada. Preserva cambios ajenos, añade pruebas pertinentes y ejecuta solo las validaciones autorizadas. Informa de los archivos afectados y del resultado.

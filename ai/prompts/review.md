@@ -1,0 +1,1 @@
+Revisa de forma independiente los requisitos y el diff. Examina regresiones, seguridad, permisos, compatibilidad y pruebas ausentes. Prioriza hallazgos con impacto demostrado y cita archivo y línea. No edites ni ejecutes pruebas. Indica los riesgos que queden sin comprobar.
