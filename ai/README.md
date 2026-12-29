@@ -36,14 +36,14 @@ Los perfiles de Codex viven en `~/.config/config-sync/roles/`. Los respaldos y h
 El orquestador sigue siendo la sesión principal. [Su guía](prompts/orchestrator.md) define la decisión de delegar. El lanzador recibe un rol explícito. Desde la raíz de un proyecto autorizado puedes inspeccionar la orden sin iniciar el modelo.
 
 ```bash
-python3 -B ~/Code/config-sync/ai/scripts/role.py READ
+python3 -B ~/Code/ai-agent-config/ai/scripts/role.py READ
 ```
 
 Para enviar una tarea real a Codex, añade `--run` y pásala por entrada estándar. Esta operación consume cuota y puede transmitir contenido del proyecto. Comprueba previamente que su política lo permita.
 
 ```bash
 printf '%s\n' 'Identifica los puntos de entrada del módulo público.' |
-  python3 -B ~/Code/config-sync/ai/scripts/role.py READ --run
+  python3 -B ~/Code/ai-agent-config/ai/scripts/role.py READ --run
 ```
 
 Los perfiles se mantienen fuera del descubrimiento automático de Codex. El lanzador comprueba el catálogo, la versión y una sesión de ChatGPT. Transmite el prompt por stdin y pide el modelo, esfuerzo y sandbox por flags. Desactiva subagentes y búsqueda web. WRITE y REFACTOR exigen un worktree vinculado y limpio. READ y REVIEW piden sandbox de solo lectura.
@@ -126,7 +126,7 @@ Todos los proyectos se consideran privados. La extensión del padre comprueba OA
 Desde la raíz física del proyecto ejecuta este plan sin red
 
 ```bash
-python3 -B ~/Code/config-sync/ai/scripts/role.py READ --file README.md --task documentation
+python3 -B ~/Code/ai-agent-config/ai/scripts/role.py READ --file README.md --task documentation
 ```
 
 Elige overview, dependencies o documentation. Añadir `--run` envía el contenido completo del archivo al proveedor seleccionado y puede consumir cuota o generar costes. El runtime de Pi recibe una tarea fija y un archivo de hasta 16 KiB sin herramientas, historial ni montaje del repositorio. La ejecución conectada monta el almacén de autenticación en solo lectura. El registro local `~/.local/state/config-sync/project-read.jsonl` guarda fecha, tarea, modelo, estado y tokens. No hay reintento ni fallback entre proveedores.
