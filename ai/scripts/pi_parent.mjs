@@ -26,7 +26,7 @@ export default function policy(pi) {
     return {action: "handled"};
   });
   pi.on("before_agent_start", event => ({
-    systemPrompt: event.systemPrompt + "\nSi se autoriza delegar, usa subagent con agent (read, write, refactor o review), task y options: {agentScope:'user', context:'fresh'}. Para write y refactor añade worktree:true. No sobrescribas el modelo. Incluye los requisitos y rutas del proyecto en la tarea."
+    systemPrompt: event.systemPrompt + "\nSi se autoriza delegar, usa subagent con agent (read, write, refactor o review), task y options: {agentScope:'user', context:'fresh'}. Para write y refactor añade worktree:true. No sobrescribas el modelo. Para leer un archivo sencillo usa exactamente como task READ overview ruta, READ dependencies ruta o READ documentation ruta, con ruta relativa y async:false. Para diagnóstico complejo usa texto libre. Si falla la lectura no vuelvas a delegar automáticamente."
   }));
   pi.on("tool_call", (event, ctx) => {
     if (event.toolName !== "subagent") return;

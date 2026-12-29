@@ -180,6 +180,16 @@
       "sensitiveMarker": ".pi/sensitive",
       "publicList": ".config/config-sync/public-projects.json",
       "publicRef": "refs/remotes/origin/HEAD"
+    },
+    "nativeRead": {
+      "mode": "offline-lab",
+      "context": "fresh",
+      "tools": [],
+      "fallback": [],
+      "deployment": {
+        "enabled": true,
+        "disableMarker": ".config/config-sync/disable-nemotron"
+      }
     }
   }
 }

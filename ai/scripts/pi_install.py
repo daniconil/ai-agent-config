@@ -19,6 +19,14 @@ def generate(config):
     files = {RULES: encode(config["piSubagents"]["config"]),
              "extensions/config-sync-policy.ts": (ROOT / "scripts/pi_parent.mjs").read_bytes(),
              "agents/config-sync-guard.mjs": (ROOT / "scripts/pi_child.mjs").read_bytes()}
+    parent = "extensions/config-sync-policy.ts"
+    files[parent] = files[parent].replace(b"export default function policy", b"function policy")
+    files[parent] += (ROOT / "scripts/pi_bridge.mjs").read_bytes()
+    for name in ("native_bridge.py", "public_read.py", "public_read.mjs", "configuration.py",
+                 "storage.py", "pi_experiment.py", "pi_probe.mjs", "pi_simulate.mjs"):
+        files["config-sync/scripts/" + name] = (ROOT / "scripts" / name).read_bytes()
+    files["config-sync/project.json"] = encode(config["projectPolicy"])
+    files["config-sync/versions.json"] = (ROOT / "versions.json").read_bytes()
     files["autorouter.json"] = encode(config["piBaseline"]["router"])
     files["fallback-chains.json"] = encode(config["piBaseline"]["chains"])
     scopes = {}
@@ -49,7 +57,7 @@ allowNestedSubagents: false
     scope = dict(enforce=True, strict=True, agents=scopes,
                  allow=sorted({rule["allow"][0] for rule in scopes.values()}))
     version = load(ROOT / "versions.json")["packages"][PACKAGE]
-    package = {"source": f"npm:{PACKAGE}@{version}", "skills": [], "prompts": []}
+    package = {"source": f"npm:{PACKAGE}@{version}", "skills": [], "prompts": [], "extensions": []}
     return files, package, dict(config["piSubagents"]["settings"], modelScope=scope)
 
 
@@ -204,4 +212,34 @@ def verify(home, config, files):
                     for name, spec in config["roles"].items()]
         if sorted(found) != sorted(expected):
             raise ValueError("Los perfiles descubiertos no coinciden")
-        print("Pi · registro por paquete confirmado, cuatro perfiles y router verificados")
+        verify_bridge(temp, base, box, config)
+        print("Pi · cuatro perfiles, router y READ aislado verificados")
+
+
+def verify_bridge(temp, base, box, config):
+    """Run the actual installed tool with only the final transport replaced."""
+    import subprocess
+    from pi_experiment import run
+    project = temp / "project"
+    policy = config["projectPolicy"]
+    allow = temp / "home" / policy["classification"]["publicList"]
+    allow.parent.mkdir(parents=True, exist_ok=True)
+    allow.write_bytes(encode(["/lab/project"]))
+    allow.chmod(0o600)
+    (project / "sample.py").write_text("TOTAL = 17\n")
+    def git(*args):
+        return subprocess.check_output(["git", *args], cwd=project, text=True,
+                                       env={"HOME": str(temp), "PATH": "/usr/bin"}).strip()
+    git("init", "-q")
+    git("add", "sample.py")
+    git("update-ref", policy["classification"]["publicRef"], git("write-tree"))
+    with (base / "config-sync/scripts/public_read.py").open("a") as helper:
+        helper.write("""
+def invoke(home, request, live):
+    assert request['content'] == 'TOTAL = 17\\n'
+    assert request['model'].startswith('nvidia/')
+    return dict(status='stop', tokens=7, text='SYNTHETIC_OK')
+""")
+    box[-1:-1] = ["--ro-bind", ROOT / "scripts/bridge_probe.mjs", "/bridge.mjs"]
+    if run(box + ["/bridge.mjs"]) != {"bridge": True}:
+        raise ValueError("Puente READ incompatible")

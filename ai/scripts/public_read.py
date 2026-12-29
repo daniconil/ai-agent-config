@@ -73,6 +73,9 @@ def prepare(home, root, filename, task, policy, *, auto=False):
     if SECRET.search(content) or "\0" in content:
         raise ValueError("Contenido bloqueado")
     if level == "public":
+        deployment = policy["nativeRead"]["deployment"]
+        if not deployment["enabled"] or os.path.lexists(home / deployment["disableMarker"]):
+            raise ValueError("Nemotron desactivado")
         if not published(root, str(path.relative_to(root)), data, policy["classification"]["publicRef"]):
             raise ValueError("Contenido distinto del publicado")
     elif not auto:
@@ -111,10 +114,12 @@ def execute(request, task, live):
     with os.fdopen(os.open(directory / "project-read.jsonl", os.O_APPEND | os.O_CREAT |
                            os.O_WRONLY | os.O_NOFOLLOW, 0o600), "a") as log:
         event = dict(model=request["model"], task=task, time=int(time.time()), status="unknown", tokens=None)
+        start = time.monotonic()
         try:
             result = invoke(home, request, True)
             event.update(status=result["status"], tokens=result["tokens"])
         finally:
+            event["latencyMs"] = round((time.monotonic() - start) * 1000)
             print(json.dumps(event), file=log)
     if result["status"] != "stop":
         raise ValueError("Respuesta incompleta")

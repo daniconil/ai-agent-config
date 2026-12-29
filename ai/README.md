@@ -136,4 +136,30 @@ Elige overview, dependencies o documentation. Añadir `--run` envía el contenid
 - **sensitive** se indica con el marcador local .pi/sensitive. El lanzador solo admite lectura estructurada con Terra. El filtro del padre de Pi bloquea las entradas normales y delegaciones en este directorio.
 - **no-cloud** con .pi/no-cloud bloquea el lanzador y las entradas gestionadas de Pi. Los marcadores en ancestros tienen prioridad sobre la lista pública. Mantenlos fuera de Git y repítelos en worktrees separados.
 
-En público se exige coincidencia byte a byte con refs/remotes/origin/HEAD local. Si falta la referencia o hay cambios privados se bloquea la operación. No se consulta la visibilidad ni se actualizan referencias por red. El filtro de secretos es parcial. Las opciones anteriores --public-file y --public-task siguen exigiendo proyecto público. READ libre y el subagente nativo de Pi conservan Terra en proyectos públicos y privados. El selector solo actúa en el lanzador estructurado. Estas reglas no cubren T3 ni invocaciones directas externas.
+En público se exige coincidencia byte a byte con refs/remotes/origin/HEAD local. Si falta la referencia o hay cambios privados se bloquea la operación. No se consulta la visibilidad ni se actualizan referencias por red. El filtro de secretos es parcial. Las opciones anteriores --public-file y --public-task siguen exigiendo proyecto público. READ libre y el subagente nativo de Pi conservan Terra en proyectos públicos y privados. G6.5 añade la selección en la herramienta subagent para tareas estructuradas. Estas reglas no cubren T3 ni invocaciones directas externas.
+
+## G6.1–G6.3 · READ nativo en laboratorio
+
+Ejecuta `python3 -B ai/scripts/native_lab.py` en Linux con las versiones fijadas de Pi y pi-subagents, Bubblewrap, Git y jsonschema disponible en /usr/bin/python3. El laboratorio usa HOME y proyecto sintéticos, red aislada y una credencial ficticia. Intercepta la petición en ModelRuntime antes del transporte.
+
+La prueba simula el evento tool_call del padre y usa el constructor y la fábrica reales de sesiones hijas de pi-subagents. Solo admite la ruta pública para tareas exactas como `READ overview sample.py`, `READ dependencies sample.py` o `READ documentation sample.py`. Las tareas libres conservan el perfil normal. Rechaza overrides, formatos estructurados inválidos y contenido sin publicar. Reutiliza la clasificación de G5.1. La sesión pública recibe una instrucción fija y una copia verificada del contenido, sin herramientas y con directorio temporal vacío. La prueba comprueba el contexto antes del transporte, no la respuesta de NVIDIA.
+
+El adaptador del laboratorio y el permiso adicional de modelo no se instalan con sync.sh. No cargues native_parent.mjs por separado en Pi. La prueba conecta explícitamente el selector con isolatedLaunch. La ruta gestionada se describe en G6.5.
+
+## G6.4 · despacho de READ en primer plano
+
+`python3 -B ai/scripts/dispatch_lab.py` ejecuta la prueba local sin red. Se inyecta una llamada estructurada en el evento previo de Pi con una sesión padre de prueba y OAuth simulado. Se ejecuta la herramienta subagent instalada. La fábrica de sesiones del laboratorio reemplaza el lanzamiento heredado por uno aislado, sin herramientas ni razonamiento Medium heredado. Se comprueba que la respuesta llegue al resultado de la herramienta.
+
+El proceso padre y el hijo permanecen sin red. El puente solo acepta el modelo previsto y un mensaje sintético exacto, una vez. Con `--live` un proceso separado usa el transporte de G5 y su instrucción fija, con acceso de lectura al almacén de autenticación de Pi. No se transmite el contexto completo de Pi. Cada ejecución en línea puede consumir cuota y requiere autorización. El tiempo incluye el arranque del transporte. La métrica de tokens procede del proveedor. La presencia de 17 es informativa para una tarea de resumen.
+
+La prueba no activa el selector en el Pi habitual ni prueba la decisión espontánea del modelo padre. El adaptador de sesión y el puente son exclusivos del laboratorio.
+
+## G6.5 · activación progresiva de READ
+
+Tras `./sync.sh --tool pi --apply`, reinicia Pi. El paquete pi-subagents permanece instalado. La extensión gestionada lo registra una sola vez y envuelve la ejecución de subagent. No actives además la carga automática de las extensiones del paquete. Se requieren Linux, Bubblewrap, Git, /usr/bin/python3 con jsonschema y las versiones de Pi y pi-subagents fijadas en el repositorio.
+
+Las solicitudes READ libres y privadas siguen el despacho habitual de Terra. El padre recibe instrucciones para formular las lecturas sencillas como `READ overview ruta`, `READ documentation ruta` o `READ dependencies ruta`. La decisión de delegar y usar ese formato corresponde al padre. Solo las llamadas estructuradas y síncronas de raíces autorizadas en G5.1 usan NVIDIA. La herramienta devuelve directamente la respuesta del transporte aislado sin abrir una sesión hija con acceso al proyecto. Ese camino no produce los artefactos de misión de un hijo convencional. El permiso de modelo del hijo normal sigue limitado a Terra.
+
+Para desactivar inmediatamente las nuevas lecturas de Nemotron en las rutas gestionadas, ejecuta `mkdir -p ~/.config/config-sync && touch ~/.config/config-sync/disable-nemotron`. Retira el marcador para permitirlas de nuevo. El bloqueo no cancela solicitudes en curso y no deriva el trabajo a Terra. Los laboratorios explícitos con --live son independientes. No se autorizan proyectos al instalar. El registro local project-read.jsonl incluye latencyMs y tokens del transporte aislado. No incluye el consumo del padre ni el de hijos convencionales. Cada petición real depende de la facturación de la cuenta.
+
+Para volver a la instalación anterior usa `./sync.sh --tool pi --rollback` y reinicia Pi. El respaldo es local. Antes y después de aplicar se comprueba la herramienta real en un HOME temporal sin red, con el transporte final simulado.

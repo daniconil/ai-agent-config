@@ -9,6 +9,9 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 from configuration import ROOT, load, validate
 from public_read import prepare, classify
 from role import command
+from native_selector import select
+from native_bridge import route
+from pi_install import generate
 
 
 class PublicRead(unittest.TestCase):
@@ -88,6 +91,57 @@ class PublicRead(unittest.TestCase):
         self.allow.chmod(0o644)
         with self.assertRaises(ValueError):
             self.plan()
+
+    def test_managed_route(self):
+        policy = self.config["projectPolicy"]
+        def request():
+            return route(self.home, self.root, policy, "overview", "sample.py")
+        self.assertEqual(request()["model"], policy["publicRead"]["model"])
+        marker = self.home / policy["nativeRead"]["deployment"]["disableMarker"]
+        marker.touch()
+        with self.assertRaises(ValueError):
+            request()
+        marker.unlink()
+        self.assertEqual(request()["content"], "x = 1")
+        self.allow.unlink()
+        self.assertIsNone(request())
+        (self.root / ".pi").mkdir()
+        (self.root / ".pi/no-cloud").touch()
+        with self.assertRaises(ValueError):
+            request()
+
+    def test_native_lab_only(self):
+        policy = self.config["projectPolicy"]
+        files, _, settings = generate(self.config)
+        self.assertNotIn(policy["publicRead"]["model"], settings["modelScope"]["allow"])
+        self.assertNotIn(b"native_selector", files["extensions/config-sync-policy.ts"])
+        route = select(self.home, self.root, "dependencies", "sample.py", policy)
+        self.assertEqual(route["model"], policy["publicRead"]["model"])
+        self.assertNotIn(str(self.root), route["task"])
+        self.assertNotIn("sample.py", route["task"])
+        self.assertIn("x = 1", route["task"])
+        self.file.write_text("unpublished")
+        with self.assertRaises(ValueError):
+            select(self.home, self.root, "overview", "sample.py", policy)
+        self.allow.unlink()
+        self.assertEqual(select(self.home, self.root, "overview", "sample.py", policy),
+                         {"route": "default"})
+
+    def test_native_restrictions(self):
+        policy = self.config["projectPolicy"]
+        (self.root / ".pi").mkdir()
+        for marker in ("sensitive", "no-cloud"):
+            path = self.root / ".pi" / marker
+            path.touch()
+            with self.assertRaises(ValueError):
+                select(self.home, self.root, "overview", "sample.py", policy)
+            path.unlink()
+        for key, value in (("mode", "live"), ("tools", ["read"]), ("fallback", ["openai"])):
+            original = policy["nativeRead"][key]
+            policy["nativeRead"][key] = value
+            with self.assertRaises(ValueError):
+                validate(self.config)
+            policy["nativeRead"][key] = original
 
     def test_fallback(self):
         self.config["projectPolicy"]["publicRead"]["fallback"] = ["openai"]
