@@ -35,12 +35,37 @@ def main():
     parser = argparse.ArgumentParser(description="Ejecuta un rol en el directorio actual")
     parser.add_argument("role", choices=config["roles"])
     parser.add_argument("--run", action="store_true", help="Enviar la tarea de stdin a Codex")
+    parser.add_argument("--public-file")
+    parser.add_argument("--public-task", choices=config["projectPolicy"]["publicRead"]["tasks"])
+    parser.add_argument("--file")
+    parser.add_argument("--task", choices=config["projectPolicy"]["publicRead"]["tasks"])
     args = parser.parse_args()
+    from public_read import classify, prepare, execute
+    home = Path.home().resolve()
+    policy = config["projectPolicy"]
+    level = classify(home, Path.cwd(), policy)
+    if level == "no-cloud":
+        sys.exit("Proyecto sin nube")
+    if args.file is not None or args.task is not None:
+        if args.role != "READ" or not args.file or not args.task or args.public_file or args.public_task:
+            parser.error("Usa READ --file ARCHIVO --task TAREA sin otras rutas")
+        request = prepare(home, Path.cwd(), args.file, args.task, policy, auto=True)
+        if "model" not in request:
+            role = config["roles"]["READ"]
+            request.update(model="openai-codex/" + role["model"], effort=role["effort"],
+                           maxTokens=policy["publicRead"]["maxTokens"])
+        return execute(request, args.task, args.run)
+    if level == "sensitive":
+        sys.exit("Proyecto sensible. Solo READ con --file y --task")
+    if args.public_file is not None or args.public_task is not None:
+        if args.role != "READ" or not args.public_file or not args.public_task:
+            parser.error("READ requiere --public-file y --public-task para NVIDIA")
+        request = prepare(home, Path.cwd(), args.public_file, args.public_task, policy)
+        return execute(request, args.public_task, args.run)
     cmd = command(config, args.role)
     print(" ".join(cmd), file=sys.stderr)
     if not args.run:
         return 0
-    home = Path.home().resolve()
     store = Store(home, files)
     if store.changed or audit(home, config, "codex"):
         sys.exit("Perfiles o catálogo divergentes")

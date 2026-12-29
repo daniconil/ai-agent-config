@@ -93,9 +93,6 @@ def audit(home, config, tool):
     issues = []
     versions = load(ROOT / "versions.json")
     if tool == "pi":
-        for key, name in PI_FILES.items():
-            if load(home / name) != config["piBaseline"][key]:
-                issues.append(name)
         base = home / ".pi/agent"
         settings = load(base / "settings.json")
         if (settings.get("defaultProvider"), settings.get("defaultModel")) != ("autorouter", "tiered"):
@@ -105,14 +102,17 @@ def audit(home, config, tool):
         for package, version in versions["packages"].items():
             if load(base / "npm/node_modules" / package / "package.json")["version"] != version:
                 issues.append(package)
-            if package == "pi-subagents":
-                if registered(settings, package):
-                    issues.append("pi-subagents registrado globalmente fuera del experimento")
-                else:
-                    print("Pi · pi-subagents reservado para pruebas aisladas")
-            elif not registered(settings, package):
+            if package != "pi-subagents" and not registered(settings, package):
                 issues.append(package)
-        print("Pi · referencia heredada, posible transición NVIDIA → API OpenAI")
+        models = load(base / "models-store.json")["openai-codex"]["models"]
+        for name, spec in config["roles"].items():
+            if not any(m["id"] == spec["model"] and (m.get("thinkingLevelMap") or {}).get(spec["effort"])
+                       for m in models):
+                issues.append("modelo o razonamiento Pi incompatible para " + name)
+        for target in config["piBaseline"]["router"]["tiers"].values():
+            if not any(m["id"] == target["model"].split("/", 1)[1] and
+                       target["thinkingLevel"] in (m.get("thinkingLevelMap") or {}) for m in models):
+                issues.append("tier incompatible " + target["model"])
     if tool == "t3":
         base = home / ".t3/userdata"
         settings = load(base / "settings.json")

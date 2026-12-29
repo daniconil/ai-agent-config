@@ -24,10 +24,12 @@ Ejecuta desde la raíz. El selector opcional `--ai` identifica el único ámbito
 | `./sync.sh --tool codex --backup` | Copia privada adicional del estado actual |
 | `./sync.sh --tool codex --apply` | Valida el catálogo local, respalda e instala solo perfiles propios |
 | `./sync.sh --tool codex --rollback` | Deshace la última aplicación efectiva, incluido el borrado de perfiles creados por ella |
-| `./sync.sh --tool pi --check` | Compara router, cadenas, modelo de inicio y paquetes con la referencia |
+| `./sync.sh --tool pi --check` | Compara perfiles, controles, catálogo, router y paquetes |
+| `./sync.sh --tool pi --apply` | Verifica, respalda y activa Pi-subagents |
+| `./sync.sh --tool pi --rollback` | Deshace la última aplicación efectiva de Pi |
 | `./sync.sh --tool t3 --check` | Comprueba versión y driver. La selección general distinta es informativa |
 
-Los archivos viven en `~/.config/config-sync/roles/`. Los respaldos y hashes viven en `~/.local/state/config-sync/`. Un respaldo manual no sustituye al punto de restauración automático. Las ediciones locales bloquean la aplicación. Revisa y reconcilia esas ediciones antes de repetir. No ejecutes dos aplicaciones simultáneas. La sustitución es atómica por archivo con reversión ante errores controlados. Una interrupción del sistema puede requerir recuperación desde el respaldo.
+Los perfiles de Codex viven en `~/.config/config-sync/roles/`. Los respaldos y hashes viven en `~/.local/state/config-sync/`. Un respaldo manual no sustituye al punto de restauración automático. Las ediciones locales bloquean la aplicación. Revisa y reconcilia esas ediciones antes de repetir. No ejecutes dos aplicaciones simultáneas. La sustitución es atómica por archivo con reversión ante errores controlados. Una interrupción del sistema puede requerir recuperación desde el respaldo.
 
 ## Ejecutar un rol
 
@@ -48,11 +50,11 @@ Los perfiles se mantienen fuera del descubrimiento automático de Codex. El lanz
 
 El sandbox limita escritura. No garantiza confidencialidad de archivos legibles ni elimina la shell. Las instrucciones sobre secretos y comandos son conductuales. Usa únicamente proyectos de confianza. El lanzador no cambia de proveedor ni reintenta, aunque Codex puede aplicar recuperación interna. El plan muestra valores solicitados. No atestigua el modelo servido.
 
-El flujo heredado de Pi sigue siendo independiente y puede saltar de NVIDIA a OpenAI API. No se instala en equipos nuevos mediante este gestor. La publicación global de agentes, la integración automática con T3 y la validación mediante inferencias quedan pendientes.
+Pi requiere una instalación previa con Autorouter y pi-subagents. La selección de Codex como driver en T3 mantiene su flujo independiente.
 
 ## Pi-subagents · fases A y B
 
-La política `piSubagents` de [orchestration.json](orchestration.json) se usa exclusivamente en el laboratorio. [versions.json](versions.json) fija Pi 1.12.0, pi-subagents 0.87.0, Autorouter 2.0.0 y fallback 0.0.1. El chequeo considera divergencia registrar globalmente el paquete npm de pi-subagents, incluso mediante un objeto con versión. No detecta cualquier carga manual con `-e`.
+[versions.json](versions.json) fija las versiones comprobadas. La prueba inicial sigue siendo independiente de la activación global.
 
 ```bash
 ./sync.sh --validate
@@ -62,7 +64,7 @@ La política `piSubagents` de [orchestration.json](orchestration.json) se usa ex
 
 La última orden es una prueba local opcional. Requiere la instalación administrada de Pi y los paquetes npm locales, Linux con namespaces, Bubblewrap y Node en /usr/bin. Utiliza el diseño de directorios del equipo actual. Si falla el aislamiento o falta una versión, la prueba se detiene. CI comprueba la política y el comparador con datos simulados sin arrancar Pi.
 
-El laboratorio crea dos HOME desechables y arranca Pi en modo RPC sin prompt. Bubblewrap separa la red y los procesos. Solo se montan en lectura /usr, los árboles de dependencias de Pi y las sondas. El directorio temporal de cada prueba se monta con escritura. No se monta el HOME real ni se heredan sus variables. Se cargan explícitamente Autorouter y fallback, añadiendo pi-subagents únicamente al segundo arranque. Se comparan herramientas, comandos y modelos virtuales al inicio. El registro de fallback no implica probar sus proveedores.
+El laboratorio crea dos HOME desechables y arranca Pi en modo RPC sin prompt. Bubblewrap separa la red y los procesos. Solo se montan en lectura /usr, los árboles de dependencias de Pi y las sondas. El directorio temporal de cada prueba se monta con escritura. No se monta el HOME real ni se heredan sus variables. Se cargan explícitamente Autorouter, añadiendo pi-subagents únicamente al segundo arranque. Se comparan herramientas, comandos y modelos virtuales al inicio. La aparición de fallback/simple invalida la prueba.
 
 La comprobación auxiliar usa el descubrimiento y el resolvedor de procesos instalados. Verifica 13 agentes de control frente a cero con los incorporados deshabilitados y ejecuta un sustituto local que solo acepta la palabra de prueba. No prueba una delegación completa. No se cargan otras extensiones de usuario, skills, prompts ni perfiles de producción.
 
@@ -88,3 +90,50 @@ El tiempo incluye el arranque. Los contadores de tokens provienen de cada client
 Para repetir la medición añade **una sola** opción, `--live pi` o `--live codex`. Cada ejecución real consume cuota con los requisitos de autenticación de la fase C. No hay reintentos del lanzador ni cambio de ruta. Cada revisión comienza en un directorio diferente, con el contrato y el diff sintético, sin las conclusiones de READ o WRITE ni historial de otra revisión. La salida debe localizar una única regresión y aportar un contraejemplo con los costes esperado y observado. Se rechazan hallazgos adicionales o resultados incompletos.
 
 En la primera ejecución las dos rutas identificaron la línea 3 de shipping.py. Para un subtotal de 5000 céntimos, el cambio de >= a > cobra 395 céntimos en vez de cero. Pi registró 7,69 segundos y 1440 tokens. Codex CLI registró 8,97 segundos y 3548 tokens. Es una prueba funcional de un solo caso. Los contadores proceden de clientes distintos. La prueba no cambia el enrutamiento predeterminado ni instala agentes globales.
+
+## Activación global de Pi-subagents
+
+Requiere Pi y los paquetes ya instalados según [versions.json](versions.json), el catálogo local de openai-codex y las dependencias del laboratorio Linux. Para utilizar los modelos se necesita una sesión de ChatGPT en Pi. La aplicación no instala dependencias, cambia de cuenta ni envía prompts.
+
+1. Revisa `./sync.sh --tool pi --diff` y ejecuta `./sync.sh --tool pi --apply`.
+2. Abre una sesión nueva de Pi, también si usas su driver en T3. Puedes pedir «Delega en read la explicación de src/main.py y cita las líneas relevantes». La invocación real consume cuota.
+3. Comprueba el estado con `./sync.sh --tool pi --check`. Para revertir, ejecuta `./sync.sh --tool pi --rollback` y abre una sesión nueva.
+
+El gestor registra el paquete npm con versión fija y sin skills ni plantillas del paquete. Conserva los demás paquetes y preferencias. Los perfiles y su control de rutas residen en `~/.pi/agent/agents/`. Las reglas del padre y los límites están en `~/.pi/agent/extensions/`. Las copias privadas, incluido el archivo de preferencias, permanecen en `~/.local/state/config-sync/pi/`. La restauración protege cambios posteriores en archivos gestionados y conserva preferencias ajenas. No edites la configuración simultáneamente con una aplicación.
+
+La política del padre guía las llamadas directas a la herramienta subagent. Usa nombres en minúsculas, `options.agentScope=user` y contexto nuevo. Por ejemplo, para un cambio autorizado, la entrada de la herramienta sería
+
+```json
+{"agent":"write","task":"Actualiza la función indicada en src/main.py","worktree":true,"options":{"agentScope":"user","context":"fresh"}}
+```
+
+READ y REVIEW reciben únicamente read. WRITE y REFACTOR reciben read, edit y write. Requieren worktree vinculado para editar. El padre debe revisar los cambios y ejecutar las validaciones autorizadas. Los roles no reciben Bash ni delegación recursiva. El control de rutas rechaza salidas del directorio, enlaces y rutas sensibles conocidas. Es un filtro de herramientas, sin el aislamiento de sistema operativo del laboratorio. Usa proyectos de confianza y comprueba sus overrides. Las reglas no limitan las acciones propias del agente principal, que conserva sus propias herramientas.
+
+La verificación de instalación recrea la configuración gestionada en un HOME temporal con los paquetes de routing y subagentes. Comprueba el registro de herramientas y abre cuatro sesiones hijas sin solicitudes a proveedores. No reproduce todas las extensiones adicionales del usuario ni desencadena delegaciones reales.
+
+## G1–G3 · proveedores y proyectos
+
+El gestor instala los dos JSON de piBaseline y desregistra pi-fallback-provider sin desinstalarlo. Solo adopta las copias anteriores con huellas conocidas. Un cambio local posterior bloquea la aplicación. Usa `./sync.sh --tool pi --check` y `./sync.sh --tool pi --apply`. Reinicia Pi para cargar las extensiones. Con `./sync.sh --tool pi --rollback` se recupera la versión previa, que podría reactivar las rutas anteriores.
+
+SIMPLE usa Luna off. Los demás niveles y el modelo predeterminado usan Sol por openai-codex. Autorouter puede resolver otro nivel del mismo proveedor. Siguen vigentes los reintentos internos de Pi y los límites de la cuenta. OAuth no garantiza saldo ni impide consumir créditos.
+
+Todos los proyectos se consideran privados. La extensión del padre comprueba OAuth y admite únicamente autorouter/tiered u openai-codex en la entrada normal y al delegar. Rechaza un archivo .pi/autorouter.json local. El marcador local `.pi/no-cloud` en el directorio de trabajo o un ancestro bloquea también el lanzador role.py. Mantén el marcador fuera de Git y repítelo en worktrees separados. Estos filtros no cubren T3, otras extensiones, comandos directos, entradas que omitan el evento input ni sesiones ya iniciadas. Para impedir toda salida se requiere aislamiento de red.
+
+`python3 -B ai/scripts/nemotron_lab.py` crea un READ temporal con el modelo de NVIDIA, sin nivel de razonamiento forzado. Solo monta la muestra sintética, dependencias y sondas en Bubblewrap, sin red ni credenciales. Comprueba el perfil, la API declarada, la herramienta read y el montaje de solo lectura. No mide la respuesta del modelo, latencia, tokens ni precio. READ de producción conserva Terra Medium. No existe modo en línea en este laboratorio.
+
+## G5.1 · READ por proyecto
+
+Desde la raíz física del proyecto ejecuta este plan sin red
+
+```bash
+python3 -B ~/Code/config-sync/ai/scripts/role.py READ --file README.md --task documentation
+```
+
+Elige overview, dependencies o documentation. Añadir `--run` envía el contenido completo del archivo al proveedor seleccionado y puede consumir cuota o generar costes. El runtime de Pi recibe una tarea fija y un archivo de hasta 16 KiB sin herramientas, historial ni montaje del repositorio. La ejecución conectada monta el almacén de autenticación en solo lectura. El registro local `~/.local/state/config-sync/project-read.jsonl` guarda fecha, tarea, modelo, estado y tokens. No hay reintento ni fallback entre proveedores.
+
+- **private** es el valor predeterminado. Las lecturas usan Terra Medium por OAuth.
+- **public** habilita Nemotron en las tres tareas anteriores. En `~/.config/config-sync/public-projects.json` (modo 0600, fuera de Git) guarda una lista JSON de raíces físicas, por ejemplo `["/ruta/absoluta/proyecto"]`. Retira la ruta para revocar. La antigua lista de huellas se ignora. Comprueba que el remoto sea público antes de autorizar y revoca al cambiar de remoto, reutilizar la ruta o hacer privado el proyecto.
+- **sensitive** se indica con el marcador local .pi/sensitive. El lanzador solo admite lectura estructurada con Terra. El filtro del padre de Pi bloquea las entradas normales y delegaciones en este directorio.
+- **no-cloud** con .pi/no-cloud bloquea el lanzador y las entradas gestionadas de Pi. Los marcadores en ancestros tienen prioridad sobre la lista pública. Mantenlos fuera de Git y repítelos en worktrees separados.
+
+En público se exige coincidencia byte a byte con refs/remotes/origin/HEAD local. Si falta la referencia o hay cambios privados se bloquea la operación. No se consulta la visibilidad ni se actualizan referencias por red. El filtro de secretos es parcial. Las opciones anteriores --public-file y --public-task siguen exigiendo proyecto público. READ libre y el subagente nativo de Pi conservan Terra en proyectos públicos y privados. El selector solo actúa en el lanzador estructurado. Estas reglas no cubren T3 ni invocaciones directas externas.

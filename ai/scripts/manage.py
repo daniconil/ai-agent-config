@@ -10,10 +10,11 @@ try:
 except ModuleNotFoundError:
     sys.exit("Falta jsonschema. Instala ai/requirements.txt en un entorno virtual.")
 from storage import Store
+from pi_install import PiStore, verify
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Audita Pi y T3 y gestiona perfiles aislados de Codex")
+    parser = argparse.ArgumentParser(description="Gestiona Pi y Codex y audita T3")
     parser.add_argument("--ai", action="store_true", help="Único ámbito gestionado")
     parser.add_argument("--tool", choices=["pi", "codex", "t3"])
     group = parser.add_mutually_exclusive_group()
@@ -34,14 +35,26 @@ def main():
         experiment(home, config)
         return 0
     if action in ("backup", "apply", "rollback"):
-        if args.tool != "codex":
-            parser.error("Especifica --tool codex. Pi y T3 son de solo lectura.")
-        store = Store(home, files)
+        if args.tool not in ("codex", "pi"):
+            parser.error("Especifica --tool codex o --tool pi")
+        store = PiStore(home, config) if args.tool == "pi" else Store(home, files)
         if action == "apply":
-            if audit(home, config, "codex"):
-                raise ValueError("Catálogo incompatible")
+            if audit(home, config, args.tool):
+                raise ValueError("Dependencias o catálogo incompatibles")
+            if args.tool == "pi":
+                verify(home, config, store.files)
             store.apply()
-            print(f"Perfiles actualizados · {len(store.changed)}")
+            if args.tool == "pi":
+                installed = PiStore(home, config)
+                try:
+                    if installed.changed or installed.conflicts:
+                        raise ValueError("Instalación de Pi inconsistente")
+                    verify(home, config, installed.before)
+                except BaseException:
+                    if store.changed:
+                        installed.rollback()
+                    raise
+            print(f"Archivos actualizados · {len(store.changed)}")
         elif action == "backup":
             print(store.snapshot().name)
         else:
@@ -52,6 +65,10 @@ def main():
     for tool in [args.tool] if args.tool else ["pi", "t3", "codex"]:
         try:
             issues = audit(home, config, tool)
+            if tool == "pi":
+                pi = PiStore(home, config)
+                issues += ["conflicto " + n for n in pi.conflicts]
+                issues += ["actualizar " + n for n in pi.changed if n not in pi.conflicts]
         except (OSError, KeyError, TypeError, ValueError, AttributeError):
             issues = ["dependencia o configuración ausente o incompatible"]
         if tool == "codex":

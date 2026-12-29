@@ -44,7 +44,7 @@ class IsolatedPi(unittest.TestCase):
         self.assertFalse(registered({"packages": ["npm:pi-subagents-other"]}, "pi-subagents"))
 
     def test_collision_detection(self):
-        before = dict(selected="autorouter/tiered", models=["autorouter/tiered", "fallback/simple"],
+        before = dict(selected="autorouter/tiered", models=["autorouter/tiered"],
                       commands=["autorouter"], active=["read"], tools=["read"])
         after = dict(before, active=["read", *ACTIVE], tools=["read", *TOOLS])
         compare(before, after)

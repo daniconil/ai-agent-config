@@ -50,32 +50,30 @@
     "router": {
       "classifierType": "heuristic",
       "defaultModel": {
-        "model": "openai/gpt-6.2-sol",
+        "model": "openai-codex/gpt-6.2-sol",
         "thinkingLevel": "high"
       },
       "tiers": {
         "SIMPLE": {
-          "model": "fallback/simple",
+          "model": "openai-codex/gpt-6-luna",
           "thinkingLevel": "off"
         },
         "MEDIUM": {
-          "model": "openai/gpt-6.2-sol",
+          "model": "openai-codex/gpt-6.2-sol",
           "thinkingLevel": "low"
         },
         "COMPLEX": {
-          "model": "openai/gpt-6.2-sol",
+          "model": "openai-codex/gpt-6.2-sol",
           "thinkingLevel": "high"
         },
         "REASONING": {
-          "model": "openai/gpt-6.2-sol",
+          "model": "openai-codex/gpt-6.2-sol",
           "thinkingLevel": "max"
         }
       },
       "keywordTierRules": [
         {
           "keywords": [
-            "usa fallback simple",
-            "fallback/simple",
             "rápido",
             "velocidad",
             "simple"
@@ -130,19 +128,14 @@
         "enabled": true
       }
     },
-    "chains": {
-      "simple": [
-        "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-        "openai/gpt-6-luna"
-      ]
-    }
+    "chains": {}
   },
   "t3": {
     "driver": "codex",
     "mode": "audit"
   },
   "piSubagents": {
-    "mode": "isolated",
+    "mode": "managed",
     "settings": {
       "disableBuiltins": true,
       "defaultInheritGlobalContext": false,
@@ -158,6 +151,35 @@
         "maxTasks": 4,
         "concurrency": 2
       }
+    }
+  },
+  "projectPolicy": {
+    "providers": [
+      "openai-codex"
+    ],
+    "requireOAuth": true,
+    "denyMarker": ".pi/no-cloud",
+    "nemotronLab": {
+      "model": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "network": false,
+      "fixtureOnly": true
+    },
+    "publicRead": {
+      "model": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+      "maxBytes": 16384,
+      "maxTokens": 1024,
+      "fallback": [],
+      "tasks": [
+        "overview",
+        "dependencies",
+        "documentation"
+      ]
+    },
+    "classification": {
+      "default": "private",
+      "sensitiveMarker": ".pi/sensitive",
+      "publicList": ".config/config-sync/public-projects.json",
+      "publicRef": "refs/remotes/origin/HEAD"
     }
   }
 }

@@ -76,8 +76,7 @@ def start(home, config, enabled):
         box = sandbox(home, temp)
         args = ["/opt/pi/node_modules/.bin/pi", "--offline", "--mode", "rpc",
                 "--no-session", "-ne", "-ns", "-np", "-nc", "--no-themes",
-                "-e", MODULES + "@coresofthq/pi-litellm-autorouter/src/index.ts",
-                "-e", MODULES + "pi-fallback-provider/dist/index.js"]
+                "-e", MODULES + "@coresofthq/pi-litellm-autorouter/src/index.ts"]
         simulation = run(box + ["/simulate.mjs"])
         if not simulation["simulated"]:
             raise ValueError("Falló la simulación del proceso hijo")
@@ -93,7 +92,7 @@ def start(home, config, enabled):
 def compare(before, after):
     for run_data in (before, after):
         if (run_data["selected"] != "autorouter/tiered"
-                or set(run_data["models"]) != {"autorouter/tiered", "fallback/simple"}
+                or set(run_data["models"]) != {"autorouter/tiered"}
                 or run_data["commands"] != ["autorouter"]):
             raise ValueError("Cambio en el router, fallback o comandos")
     for field, added in (("tools", TOOLS), ("active", ACTIVE)):
@@ -105,12 +104,12 @@ def compare(before, after):
 
 
 def experiment(home, config):
-    if config["piSubagents"]["mode"] != "isolated":
+    if config["piSubagents"]["mode"] != "managed":
         raise ValueError("Solo se admite el modo aislado")
     before = start(home, config, False)
     after = start(home, config, True)
     compare(before, after)
-    print("Pi aislado · autorouter/tiered y fallback/simple conservados")
+    print("Pi aislado · autorouter/tiered sin fallback")
     print("Herramientas añadidas activas ·", ", ".join(sorted(ACTIVE)))
     print("Registradas e inactivas ·", ", ".join(sorted(TOOLS - ACTIVE)))
     print("Agentes descubiertos · 13 de control, 0 con la política experimental")

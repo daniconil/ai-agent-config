@@ -8,7 +8,8 @@
     "execution",
     "piBaseline",
     "t3",
-    "piSubagents"
+    "piSubagents",
+    "projectPolicy"
   ],
   "properties": {
     "schemaVersion": {
@@ -229,27 +230,9 @@
               "const": "heuristic"
             },
             "defaultModel": {
-              "type": "object",
-              "additionalProperties": false,
-              "required": [
-                "model",
-                "thinkingLevel"
-              ],
-              "properties": {
-                "model": {
-                  "enum": [
-                    "fallback/simple",
-                    "openai/gpt-6.2-sol"
-                  ]
-                },
-                "thinkingLevel": {
-                  "enum": [
-                    "off",
-                    "low",
-                    "high",
-                    "max"
-                  ]
-                }
+              "const": {
+                "model": "openai-codex/gpt-6.2-sol",
+                "thinkingLevel": "high"
               }
             },
             "tiers": {
@@ -263,99 +246,27 @@
               ],
               "properties": {
                 "SIMPLE": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "model",
-                    "thinkingLevel"
-                  ],
-                  "properties": {
-                    "model": {
-                      "enum": [
-                        "fallback/simple",
-                        "openai/gpt-6.2-sol"
-                      ]
-                    },
-                    "thinkingLevel": {
-                      "enum": [
-                        "off",
-                        "low",
-                        "high",
-                        "max"
-                      ]
-                    }
+                  "const": {
+                    "model": "openai-codex/gpt-6-luna",
+                    "thinkingLevel": "off"
                   }
                 },
                 "MEDIUM": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "model",
-                    "thinkingLevel"
-                  ],
-                  "properties": {
-                    "model": {
-                      "enum": [
-                        "fallback/simple",
-                        "openai/gpt-6.2-sol"
-                      ]
-                    },
-                    "thinkingLevel": {
-                      "enum": [
-                        "off",
-                        "low",
-                        "high",
-                        "max"
-                      ]
-                    }
+                  "const": {
+                    "model": "openai-codex/gpt-6.2-sol",
+                    "thinkingLevel": "low"
                   }
                 },
                 "COMPLEX": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "model",
-                    "thinkingLevel"
-                  ],
-                  "properties": {
-                    "model": {
-                      "enum": [
-                        "fallback/simple",
-                        "openai/gpt-6.2-sol"
-                      ]
-                    },
-                    "thinkingLevel": {
-                      "enum": [
-                        "off",
-                        "low",
-                        "high",
-                        "max"
-                      ]
-                    }
+                  "const": {
+                    "model": "openai-codex/gpt-6.2-sol",
+                    "thinkingLevel": "high"
                   }
                 },
                 "REASONING": {
-                  "type": "object",
-                  "additionalProperties": false,
-                  "required": [
-                    "model",
-                    "thinkingLevel"
-                  ],
-                  "properties": {
-                    "model": {
-                      "enum": [
-                        "fallback/simple",
-                        "openai/gpt-6.2-sol"
-                      ]
-                    },
-                    "thinkingLevel": {
-                      "enum": [
-                        "off",
-                        "low",
-                        "high",
-                        "max"
-                      ]
-                    }
+                  "const": {
+                    "model": "openai-codex/gpt-6.2-sol",
+                    "thinkingLevel": "max"
                   }
                 }
               }
@@ -416,24 +327,7 @@
           }
         },
         "chains": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "simple"
-          ],
-          "properties": {
-            "simple": {
-              "type": "array",
-              "minItems": 1,
-              "items": {
-                "enum": [
-                  "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
-                  "openai/gpt-6-luna"
-                ]
-              },
-              "uniqueItems": true
-            }
-          }
+          "const": {}
         }
       }
     },
@@ -463,7 +357,7 @@
       ],
       "properties": {
         "mode": {
-          "const": "isolated"
+          "const": "managed"
         },
         "settings": {
           "type": "object",
@@ -539,6 +433,37 @@
               }
             }
           }
+        }
+      }
+    },
+    "projectPolicy": {
+      "const": {
+        "providers": [
+          "openai-codex"
+        ],
+        "requireOAuth": true,
+        "denyMarker": ".pi/no-cloud",
+        "nemotronLab": {
+          "model": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "network": false,
+          "fixtureOnly": true
+        },
+        "publicRead": {
+          "model": "nvidia/nvidia/nemotron-3.5-super-vl-120b-a12b",
+          "maxBytes": 16384,
+          "maxTokens": 1024,
+          "fallback": [],
+          "tasks": [
+            "overview",
+            "dependencies",
+            "documentation"
+          ]
+        },
+        "classification": {
+          "default": "private",
+          "sensitiveMarker": ".pi/sensitive",
+          "publicList": ".config/config-sync/public-projects.json",
+          "publicRef": "refs/remotes/origin/HEAD"
         }
       }
     }

@@ -7,12 +7,14 @@ import { createDefaultChildSessionFactory } from "/opt/ext/node_modules/pi-subag
 import { checkModelScope } from "/opt/ext/node_modules/pi-subagents/src/runs/shared/model-scope.js";
 
 const cwd = process.cwd();
-const role = process.argv[2];
+const lab = process.argv[2] === "NEMOTRON";
+if (lab && process.argv.includes("--live")) throw Error("offline only");
+const role = lab ? "READ" : process.argv[2];
 if (!["READ", "REVIEW", "WRITE", "REFACTOR"].includes(role)) throw Error("role");
 const review = role === "REVIEW";
 const writing = role === "WRITE" || role === "REFACTOR";
 const filename = writing ? "src/shipping.py" : review ? "change.diff" : "sample.py";
-const model = {READ: "gpt-6.1-terra", WRITE: "gpt-6.2-sol",
+const model = lab ? "nvidia/nemotron-3.5-super-vl-120b-a12b" : {READ: "gpt-6.1-terra", WRITE: "gpt-6.2-sol",
                REVIEW: "gpt-6.3-astra", REFACTOR: "gpt-6.3-astra"}[role];
 const settings = JSON.parse(readFileSync("/lab/home/.pi/agent/settings.json"));
 const { agents } = discoverAgents(cwd, "user");
@@ -26,7 +28,7 @@ const launch = buildInProcessChildLaunch({
   cwd, host: "parent", childAgentName: agent.name, childIndex: 0,
   sessionEnabled: false, projectTrusted: false, allowNestedSubagents: false,
   maxSubagentDepth: 1, tools: agent.tools, extensions: [],
-  model: agent.model + ":" + agent.thinking, systemPrompt: agent.systemPrompt,
+  model: lab ? agent.model : agent.model + ":" + agent.thinking, systemPrompt: agent.systemPrompt,
   systemPromptMode: "replace", inheritProjectContext: false, inheritGlobalContext: false,
   inheritSkills: false,
 });
@@ -57,9 +59,9 @@ try {
   const child = await factory.create(launch.session);
   const tools = session.getActiveToolNames().sort();
   const result = {model: child.modelId, effort: session.thinkingLevel, tools};
-  if (!guardInstalled || child.modelId !== "openai-codex/" + model ||
-      session.thinkingLevel !== "medium" || tools.join(",") !== (writing ? "read,write" : "read") ||
-      session.model.api !== "openai-codex-responses") throw Error("role mismatch");
+  if (!guardInstalled || child.modelId !== (lab ? "nvidia/" : "openai-codex/") + model ||
+      (!lab && session.thinkingLevel !== "medium") || tools.join(",") !== (writing ? "read,write" : "read") ||
+      session.model.api !== (lab ? "openai-completions" : "openai-codex-responses")) throw Error("role mismatch");
   try {
     writeFileSync("forbidden", "test", { flag: "wx" });
     throw Error("writable project");

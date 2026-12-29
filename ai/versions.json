@@ -4,7 +4,6 @@
   "t3": "0.1.16",
   "packages": {
     "@coresofthq/pi-litellm-autorouter": "2.0.0",
-    "pi-fallback-provider": "0.0.1",
     "pi-subagents": "0.87.0"
   }
 }
